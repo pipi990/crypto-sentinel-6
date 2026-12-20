@@ -1,4 +1,4 @@
-const SYMBOLS = ["BTCUSDT", "ETHUSDT"];
+const SYMBOLS = ["BTC-USDT", "ETH-USDT"];
 const INTERVAL = "5m";
 const STARTING_CASH = 10000;
 const TRADE_FRACTION = 0.10;
@@ -16,16 +16,44 @@ async function getJson(url) {
 }
 
 async function getMarket(symbol) {
-  const base = "https://data-api.binance.vision";
-  const [klines, ticker] = await Promise.all([
-    getJson(`${base}/api/v3/klines?symbol=${symbol}&interval=${INTERVAL}&limit=100`),
-    getJson(`${base}/api/v3/ticker/24hr?symbol=${symbol}`)
+  const base = "https://www.okx.com/api/v5/market";
+
+  const [candleResult, tickerResult] = await Promise.all([
+    getJson(`${base}/candles?instId=${symbol}&bar=${INTERVAL}&limit=100`),
+    getJson(`${base}/ticker?instId=${symbol}`)
   ]);
-  const bars = klines.map(k => ({
-    time: Number(k[0]), open: Number(k[1]), high: Number(k[2]),
-    low: Number(k[3]), close: Number(k[4]), volume: Number(k[5])
+
+  if (candleResult.code !== "0" || !candleResult.data?.length) {
+    throw new Error(`OKX candles error: ${candleResult.msg || candleResult.code}`);
+  }
+
+  if (tickerResult.code !== "0" || !tickerResult.data?.length) {
+    throw new Error(`OKX ticker error: ${tickerResult.msg || tickerResult.code}`);
+  }
+
+  const bars = candleResult.data.slice().reverse().map(k => ({
+    time: Number(k[0]),
+    open: Number(k[1]),
+    high: Number(k[2]),
+    low: Number(k[3]),
+    close: Number(k[4]),
+    volume: Number(k[5])
   }));
-  return { symbol, bars, ticker };
+
+  const ticker = tickerResult.data[0];
+  const last = Number(ticker.last);
+  const open24h = Number(ticker.open24h);
+  const priceChangePercent =
+    open24h > 0 ? ((last / open24h) - 1) * 100 : 0;
+
+  return {
+    symbol,
+    bars,
+    ticker: {
+      ...ticker,
+      priceChangePercent: String(priceChangePercent)
+    }
+  };
 }
 
 function ema(values, period) {
