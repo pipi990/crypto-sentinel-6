@@ -4,7 +4,7 @@ compatibility_date = "2026-12-20"
 
 [[kv_namespaces]]
 binding = "STATE"
-id = "64f0bd416f1348f3a776de15729d7891”
+id = "64f0bd416f1348f3a776de15729d7891"
 
 [triggers]
 crons = ["*/5 * * * *"]
