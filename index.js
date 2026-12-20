@@ -16,7 +16,7 @@ async function getJson(url) {
 }
 
 async function getMarket(symbol) {
-  const base = "https://www.okx.com/api/v5/market";
+  const base = "https://openapi.okx.com/api/v5/market";
 
   const [candleResult, tickerResult] = await Promise.all([
     getJson(`${base}/candles?instId=${symbol}&bar=${INTERVAL}&limit=100`),
